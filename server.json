@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.reenva/shiqu-mcp",
+  "title": "识趣 MCP",
+  "description": "识趣（shiqu.net）社区：查询日/周/月榜、搜索和查看新兴科技产品；授权后可让 AI 起草并提交产品。",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.shiqu.net/mcp",
+  "repository": {
+    "url": "https://github.com/reenva/shiqu-MCP",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://www.shiqu.net/icon-192.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "192x192"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.shiqu.net/api/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "可选。只读工具（list_top / get_product / search）无需令牌；写入工具（draft_product / submit_product）需要 submit 权限：支持远程 OAuth 的客户端会自动发现并走浏览器授权，也可在此填 Bearer shq_… 手工令牌（在 https://www.shiqu.net/me/api 创建）。",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shiqu": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote@0.20.0", "https://www.shiqu.net/api/mcp"]
+    }
+  }
+}
