@@ -8,6 +8,8 @@
 [![Transport](https://img.shields.io/badge/transport-streamable--http-2ea043)](#接入30-秒)
 [![Auth](https://img.shields.io/badge/auth-OAuth%202.1%20%2F%20Bearer-d29922)](#授权)
 [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-reenva-shiqu-mcp-46b29a74/badge.svg)](https://www.tensorblock.co/mcp/servers/github-reenva-shiqu-mcp-46b29a74)
+
 
 - **MCP 端点**：`https://www.shiqu.net/api/mcp`
 - **传输**：Streamable HTTP（JSON-RPC 2.0，`POST`；通知消息返回 `202`）
