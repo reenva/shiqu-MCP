@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "shiqu": {
+      "url": "https://www.shiqu.net/api/mcp"
+    }
+  }
+}

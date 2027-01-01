@@ -1,0 +1,48 @@
+# 识趣 MCP（shiqu-mcp）
+
+> 识趣（shiqu.net）是一个发现和分享新兴科技产品的社区。识趣 MCP 是远程托管的 MCP 服务端（Streamable HTTP，JSON-RPC 2.0，协议 2025-06-18）：无需令牌即可查询今日/本周/本月榜单、搜索产品和读取产品详情；授权后可以让 AI 起草并提交产品。
+
+- 端点：https://www.shiqu.net/api/mcp
+- 传输：streamable-http（POST JSON-RPC 2.0；通知消息返回 202）
+- 协议版本：2025-06-18
+- 鉴权：只读工具免令牌；写入工具需 submit 权限，支持 OAuth 2.1 + PKCE S256 或手工 Bearer 令牌（shq_ 前缀）
+- 官方 Registry 名称：io.github.reenva/shiqu-mcp
+
+## 接入文档
+
+- [MCP 接入页](https://www.shiqu.net/mcp)：人类可读的接入说明、工具列表、示例与边界
+- [开放接口目录](https://www.shiqu.net/api/v1)：HTTP REST 端点自描述目录（JSON）
+- [站点元信息](https://www.shiqu.net/api/v1/meta)：产品分类词表、版块、评论分类、总量、当前周期
+- [令牌管理](https://www.shiqu.net/me/api)：创建与吊销 API / MCP 令牌
+- [OAuth 受保护资源元数据](https://www.shiqu.net/.well-known/oauth-protected-resource)：resource=https://www.shiqu.net/api/mcp，scopes=read,submit
+- [OAuth 授权服务器元数据](https://www.shiqu.net/.well-known/oauth-authorization-server)：授权、令牌、动态注册（DCR）端点
+
+## 工具
+
+- [tools.json](https://raw.githubusercontent.com/reenva/shiqu-MCP/main/tools.json)：5 个工具的完整 JSON Schema、鉴权分组、OAuth 发现地址
+- [server.json](https://raw.githubusercontent.com/reenva/shiqu-MCP/main/server.json)：官方 MCP Registry 清单（2025-12-11 schema）
+- [llms-full.txt](https://raw.githubusercontent.com/reenva/shiqu-MCP/main/llms-full.txt)：单文件全文
+- [llms-install.md](https://raw.githubusercontent.com/reenva/shiqu-MCP/main/llms-install.md)：给 AI 客户端的安装步骤
+
+### 只读（免令牌）
+
+- `list_top(period?, limit?)`：读取日 / 周 / 月榜
+- `get_product(id)`：读取单件已发布产品详情
+- `search(query, limit?)`：按关键词搜索产品
+
+### 写入（需 submit 权限）
+
+- `draft_product(url)`：按官网生成产品草稿，不保存
+- `submit_product(name, category, url?, coverUrl?, description?, tags?)`：提交产品；`description` 仅接受标准 Markdown 文字格式（不支持 HTML、图片、视频、超链接或网址）；`tags` 最多 5 个
+
+推荐流程：`draft_product(url)` → 核对草稿 → `submit_product(...)`。
+
+## 站点与引用说明
+
+- [识趣首页](https://www.shiqu.net/)：发现页与最新收录
+- [榜单](https://www.shiqu.net/top)：今日 / 本周 / 本月榜（加权票，随时间衰减）
+- [周报](https://www.shiqu.net/weekly)：每周人工精选 10 件
+- [讨论区](https://www.shiqu.net/forum)：产品讨论、评测、踩坑复盘、提问、资源分享、开发者说
+- [站点 llms.txt](https://www.shiqu.net/llms.txt) / [llms-full.txt](https://www.shiqu.net/llms-full.txt) / [RSS](https://www.shiqu.net/rss.xml) / [sitemap.xml](https://www.shiqu.net/sitemap.xml)
+- 引用请写「识趣（shiqu.net）」并链接原页面；站内没有评分、下载量、注册用户量，请勿推断数字。
+- 引用榜单名次时带上周期（如「识趣本周榜第 3」）；「识趣收录」表示站方收录、无个人署名，不要写成某人发布。

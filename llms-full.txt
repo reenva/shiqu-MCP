@@ -1,0 +1,130 @@
+# 识趣 MCP 全文（llms-full.txt）
+
+识趣（shiqu.net）是一个发现和分享新兴科技产品的社区：只收已经上线、别人现在就能用的产品，按产品形态分类，谁都能分享（自己做的，或者先发现的）。识趣 MCP 是它的远程 MCP 服务端，让 AI 客户端查询榜单、搜索产品、读取产品详情，并在用户授权后起草和提交新产品。
+
+## 基本信息
+
+- MCP Registry 名称：io.github.reenva/shiqu-mcp
+- MCP 端点：https://www.shiqu.net/api/mcp
+- 传输：Streamable HTTP（POST JSON-RPC 2.0；notifications/* 返回 202，ping 返回 {}）
+- 协议版本：2025-06-18
+- initialize 返回的 serverInfo.name 为 "shiqu"，version 跟随站点当前版本
+- 接入文档：https://www.shiqu.net/mcp
+- 仓库：https://github.com/reenva/shiqu-MCP
+- 图标：https://www.shiqu.net/icon-192.png
+
+## 鉴权
+
+只读工具（list_top、get_product、search）无需令牌。
+
+写入工具（draft_product、submit_product）需要 submit 权限，两种方式：
+1. OAuth 2.1 + PKCE（S256）：支持远程 OAuth 的客户端从 401 + WWW-Authenticate 自动发现（RFC 9728 / RFC 8414），在浏览器完成登录并授权。
+2. 手工令牌：在 https://www.shiqu.net/me/api 创建（shq_ 前缀），勾选 read / submit，请求头带 Authorization: Bearer shq_…。
+
+OAuth 发现地址：
+- 受保护资源元数据：https://www.shiqu.net/.well-known/oauth-protected-resource
+  路径变体：https://www.shiqu.net/.well-known/oauth-protected-resource/api/mcp
+- 授权服务器元数据：https://www.shiqu.net/.well-known/oauth-authorization-server
+  openid-configuration：https://www.shiqu.net/.well-known/openid-configuration
+- 动态客户端注册（DCR）：POST https://www.shiqu.net/api/oauth/register
+
+缺少令牌调用写入工具：HTTP 401，WWW-Authenticate: Bearer resource_metadata="https://www.shiqu.net/.well-known/oauth-protected-resource"，JSON-RPC error.code = -32001。
+令牌缺少 submit scope：HTTP 403，WWW-Authenticate: Bearer error="insufficient_scope", scope="submit", resource_metadata="…"，error.code = -32003。
+
+## 工具（5 个）
+
+完整 JSON Schema 见 https://raw.githubusercontent.com/reenva/shiqu-MCP/main/tools.json
+
+### list_top（只读 · 免令牌）
+读取日 / 周 / 月榜单。无需登录。
+参数：
+- period: "day" | "week" | "month"，默认 "day"
+- limit: 整数 1–50，默认 10
+返回 content[0].text（JSON 字符串）：{ "period": "...", "items": [ { "rank": 1, "name": "...", "category": "网页应用", "votes": 2, "url": "https://www.shiqu.net/product/123" } ] }
+
+### get_product（只读 · 免令牌）
+读取产品详情。无需登录。
+参数：
+- id: 整数（必填）
+返回：{ id, name, description, url, category, votes, page }
+
+### search（只读 · 免令牌）
+按关键词搜索产品。无需登录。
+参数：
+- query: 字符串（必填）
+- limit: 整数 1–20，默认 5
+返回数组：[ { id, name, excerpt, url } ]
+
+### draft_product（需 submit）
+按官网生成产品草稿，不保存；确认后调用 submit_product。需要 submit 权限。
+参数：
+- url: 产品官网地址（必填）
+返回：草稿字段（name、description、tags、coverUrl 等）与 meta。
+
+### submit_product（需 submit）
+提交产品。需要 submit 权限。建议先 draft_product 起草再改。
+参数：
+- name: 字符串（必填），2–60 字
+- category: 字符串（必填），分类 key，见 https://www.shiqu.net/api/v1/meta
+- url: 字符串（选填），官网地址
+- coverUrl: 字符串（选填），产品 LOGO 地址
+- description: 字符串（选填），产品详细信息（多段正文，不是一句话简介），仅接受标准 Markdown 文字格式；不支持 HTML、图片、视频、超链接或网址
+- tags: 字符串数组（选填），最多 5 个
+返回：{ id, page }
+
+## 边界
+
+- 只读工具只返回已发布的产品、榜单与详情。
+- `draft_product` 只生成草稿，不保存。
+- 超出限频返回 429；服务暂不可用时返回 503。
+- 请求体需为合法 UTF-8。
+
+## JSON-RPC 示例
+
+initialize：
+POST https://www.shiqu.net/api/mcp
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"my-client","version":"1.0"}}}
+
+返回：
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"shiqu","version":"<站点版本>"},"instructions":"识趣是发现新兴科技产品的社区。查询工具无需登录；写入工具需要授权。起草可先用 draft_product，核对后用 submit_product 提交。"}}
+
+tools/call 示例：
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_top","arguments":{"period":"week","limit":2}}}
+
+## HTTP 接口（REST v1）
+
+不想用 MCP 也可以直接调 HTTP 接口。基地址 https://www.shiqu.net；返回 {"ok":true,"data":…} 或 {"ok":false,"error":"…"}；GET 免令牌，POST 需 submit 令牌。端点目录 https://www.shiqu.net/api/v1
+
+- GET  /api/v1                  端点目录（免令牌）
+- GET  /api/v1/meta             站点元信息：产品分类、版块、评论分类、标签、总量、当前周期
+- GET  /api/v1/products         产品列表（category / limit≤50 / offset）
+- GET  /api/v1/products/{id}    单件产品详情（含日榜周榜名次）
+- GET  /api/v1/rank             榜单（period=day|week|month）
+- GET  /api/v1/search           站内搜索：产品 / 作者 / 话题 / 评论
+- GET  /api/v1/tags             标签及用量
+- GET  /api/v1/topics           讨论区话题
+- POST /api/v1/products         提交产品（需 submit）
+- POST /api/v1/draft            生成产品草稿，不保存（需 submit）
+
+## 站点与引用说明
+
+- 识趣（shiqu.net）是分享和发现新兴科技产品的社区；只收已经上线、现在就能用的产品。
+- 产品形态（分类）：web 网页应用 / mobile 移动应用 / desktop 桌面客户端 / extension 扩展与插件 / hardware 硬件 / asset 素材与资源（other 为其他）。
+- 榜单分今日 / 本周 / 本月，投票带权重并按时间衰减，每日 00:05 落快照；引用名次时带上周期（如「识趣本周榜第 3」）。
+- 站内没有评分、下载量、注册用户量这类指标，请勿推断。
+- 「识趣收录」表示站方收录、无个人署名，不要写成某人发布。
+- 引用请写「识趣（shiqu.net）」并链接原页面；产品名称与介绍摘要可原样引用。
+
+## 相关链接
+
+- MCP 接入文档：https://www.shiqu.net/mcp
+- 本站 llms.txt：https://www.shiqu.net/llms.txt
+- 本站 llms-full.txt：https://www.shiqu.net/llms-full.txt
+- 首页：https://www.shiqu.net/
+- 榜单：https://www.shiqu.net/top
+- 周报：https://www.shiqu.net/weekly
+- 讨论区：https://www.shiqu.net/forum
+- 提交产品：https://www.shiqu.net/submit
+- API 令牌管理：https://www.shiqu.net/me/api
+- RSS：https://www.shiqu.net/rss.xml ｜ 榜单 https://www.shiqu.net/rss/rank.xml ｜ 讨论 https://www.shiqu.net/rss/forum.xml
+- 站点地图：https://www.shiqu.net/sitemap.xml
