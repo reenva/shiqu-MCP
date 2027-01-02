@@ -8,6 +8,7 @@
 [![Transport](https://img.shields.io/badge/transport-streamable--http-2ea043)](#接入30-秒)
 [![Auth](https://img.shields.io/badge/auth-OAuth%202.1%20%2F%20Bearer-d29922)](#授权)
 [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
+[![Listed in ToolIndex](https://toolindex.org/badges/toolindex.svg)](https://toolindex.org/)
 
 - **MCP 端点**：`https://www.shiqu.net/api/mcp`
 - **传输**：Streamable HTTP（JSON-RPC 2.0，`POST`；通知消息返回 `202`）
